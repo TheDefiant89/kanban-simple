@@ -235,6 +235,103 @@ Crawl the staging site and fix anything blocking indexing.
   task(0, "Done", "Set up staging environment", { tags: ["Backend"], done: -40, archived: true });
   task(0, "Done", "Old landing page copy", { tags: ["Content"], done: -50, archived: true });
 
+  // ---------- sharing ----------
+  // Alex shares "Pricing page layout" with two people...
+  const pricing = tasks.find((t) => t.title === "Pricing page layout")!;
+  const taskShares: Row[] = ["sam@example.com", "priya@example.com"].map((email, i) => ({
+    id: id("shsh"),
+    task_id: pricing.id,
+    owner_id: USER_ID,
+    recipient_email: email,
+    created_at: ts(-3 + i),
+  }));
+  // ...and others have shared tasks with Alex: one already on this board,
+  // two still waiting in the inbox.
+  const SAM = "00000000-0000-4000-8000-0000000000a2";
+  const PRIYA = "00000000-0000-4000-8000-0000000000a3";
+  const placements: Row[] = [];
+  const sharedWithAlex = (
+    owner: string,
+    title: string,
+    opts: { description?: string; priority?: string; due?: number; subtasks?: [string, boolean][] },
+    placement: { column?: string; received: number }
+  ) => {
+    const t: Row = {
+      ...base,
+      user_id: owner,
+      id: id("eeee"),
+      project_id: id("ffff"), // the owner's own project, invisible to Alex
+      column_id: id("ffff"),
+      title,
+      description: opts.description ?? null,
+      position: 0,
+      priority: opts.priority ?? "medium",
+      start_date: null,
+      due_date: opts.due !== undefined ? day(opts.due) : null,
+      completed_at: null,
+      is_archived: false,
+      recurrence_type: "none",
+      recurrence_cron: null,
+      recurrence_parent_id: null,
+      note_id: null,
+    };
+    tasks.push(t);
+    (opts.subtasks ?? []).forEach(([title, done], position) =>
+      subtasks.push({
+        ...base,
+        user_id: owner,
+        id: id("ssss"),
+        task_id: t.id,
+        title,
+        is_completed: done,
+        position,
+        note_id: null,
+      })
+    );
+    const columnId = placement.column ? col(0, placement.column) : null;
+    placements.push({
+      share_id: id("shsh"),
+      task_id: t.id,
+      recipient_id: USER_ID,
+      project_id: columnId ? projects[0].id : null,
+      column_id: columnId,
+      position: columnId ? tasks.filter((x) => x.column_id === columnId).length : 0,
+      is_archived: false,
+      created_at: ts(placement.received),
+      updated_at: ts(placement.received),
+    });
+  };
+  sharedWithAlex(
+    SAM,
+    "Accessibility audit",
+    {
+      description: "Run the audit on the new templates before launch.",
+      priority: "high",
+      due: 3,
+      subtasks: [
+        ["Keyboard navigation", true],
+        ["Colour contrast", false],
+        ["Screen reader labels", false],
+      ],
+    },
+    { column: "Review", received: -2 }
+  );
+  sharedWithAlex(
+    SAM,
+    "Draft launch announcement email",
+    {
+      description: "Short and upbeat, with a link to the new pricing page.",
+      due: 6,
+      subtasks: [
+        ["Subject line", true],
+        ["Body copy", false],
+        ["Test send", false],
+      ],
+    },
+    { received: 0 }
+  );
+  sharedWithAlex(PRIYA, "Book photographer for team photos", { priority: "low" }, { received: -1 });
+
   // Other projects: just enough to give the dashboard tiles real counts.
   const fill = (p: number, n: number, overdue: number, done: number) => {
     for (let i = 0; i < n; i++)
@@ -257,6 +354,18 @@ Crawl the staging site and fix anything blocking indexing.
       created_at: ts(-60),
       updated_at: ts(-1),
     },
+    ...[
+      ["00000000-0000-4000-8000-0000000000a2", "sam@example.com", "Sam Rivera"],
+      ["00000000-0000-4000-8000-0000000000a3", "priya@example.com", "Priya Shah"],
+    ].map(([pid, email, display_name]) => ({
+      id: pid,
+      email,
+      display_name,
+      avatar_url: null,
+      auto_archive_days: 30,
+      created_at: ts(-60),
+      updated_at: ts(-1),
+    })),
   ];
 
   return {
@@ -267,6 +376,8 @@ Crawl the staging site and fix anything blocking indexing.
     tasks,
     subtasks,
     task_tags: taskTags,
+    task_shares: taskShares,
+    task_share_placements: placements,
     notes,
     activity_log: [],
   };

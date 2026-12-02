@@ -219,12 +219,22 @@ const SECTIONS: Section[] = [
           email doesn&apos;t have an account yet, the task waits for them until they sign up with
           it.
         </p>
+        <Shot name="share-dialog" alt="Sharing a task by email" narrow />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Shot name="shared-inbox" alt="The Shared with you inbox" />
+          <Shot name="shared-inbox-add" alt="Choosing a project and column for a shared task" />
+        </div>
         <p>
           You both work on the same task: the title, description, priority, dates, completion and
           subtasks stay in sync, and changes show up for the other person straight away. Where the
           task sits, its tags and whether it&apos;s archived are personal, so each of you can file
           it your own way. Shared tasks show a people icon on their card.
         </p>
+        <Shot
+          name="task-shared-with-me"
+          alt="A task shared with you, with who shared it at the top"
+          narrow
+        />
         <p>
           Only the person who created a task can share it, stop sharing it (<b>Share</b> →{" "}
           <b>Unshare</b>), or delete it; deleting it removes it for everyone. Someone you shared
