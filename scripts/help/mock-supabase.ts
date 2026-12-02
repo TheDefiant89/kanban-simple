@@ -8,6 +8,8 @@
  * It implements just the slice of the PostgREST query builder the services
  * use: select (with nested embeds), insert/update/delete, eq/neq/is/not/in/
  * like/ilike filters, order, range, single, and the RPCs the UI calls.
+ * Embeds may be aliased and FK-hinted (`task:tasks!fkey_name(...)`). Realtime
+ * channels are inert stubs.
  */
 import { seed } from "./seed";
 
@@ -23,7 +25,14 @@ const singular = (table: string) => table.replace(/s$/, "");
 
 interface SelectNode {
   columns: string[];
-  embeds: { table: string; node: SelectNode }[];
+  embeds: { table: string; key: string; node: SelectNode }[];
+}
+
+/** "alias:table!fk_hint" -> the table to read and the key to return it under. */
+function embedTarget(token: string): { table: string; key: string } {
+  const [maybeAlias, rest] = token.includes(":") ? token.split(":") : [null, token];
+  const table = rest.split("!")[0].trim();
+  return { table, key: (maybeAlias ?? table).trim() };
 }
 
 function parseSelect(input: string): SelectNode {
@@ -37,7 +46,7 @@ function parseSelect(input: string): SelectNode {
         i++;
         const child: SelectNode = { columns: [], embeds: [] };
         parseList(child);
-        target.embeds.push({ table: token.trim(), node: child });
+        target.embeds.push({ ...embedTarget(token.trim()), node: child });
         token = "";
       } else if (ch === ")") {
         i++;
@@ -65,19 +74,19 @@ function project(row: Row, table: string, node: SelectNode): Row {
   } else {
     for (const col of node.columns) out[col] = row[col];
   }
-  for (const { table: child, node: childNode } of node.embeds) {
+  for (const { table: child, key, node: childNode } of node.embeds) {
     const rows = db[child] ?? [];
     const fkOnChild = `${singular(table)}_id`;
     const fkOnParent = `${singular(child)}_id`;
     if (rows.length && fkOnChild in rows[0]) {
-      out[child] = rows
+      out[key] = rows
         .filter((r) => r[fkOnChild] === row.id)
         .map((r) => project(r, child, childNode));
     } else if (fkOnParent in row) {
       const match = rows.find((r) => r.id === row[fkOnParent]);
-      out[child] = match ? project(match, child, childNode) : null;
+      out[key] = match ? project(match, child, childNode) : null;
     } else {
-      out[child] = [];
+      out[key] = [];
     }
   }
   return out;
@@ -340,6 +349,49 @@ function rpc(name: string, args: Row): { data: any; error: any } {
       );
       return { data: p, error: null };
     }
+    case "list_share_senders": {
+      const ownerIds = new Set(
+        db.task_share_placements
+          .map((p) => db.tasks.find((t) => t.id === p.task_id)?.user_id)
+          .filter(Boolean)
+      );
+      return {
+        data: db.profiles
+          .filter((p) => ownerIds.has(p.id))
+          .map((p) => ({ user_id: p.id, email: p.email, display_name: p.display_name })),
+        error: null,
+      };
+    }
+    case "share_task": {
+      const email = String(args.p_email).trim().toLowerCase();
+      if (!db.task_shares.some((s) => s.task_id === args.p_task_id && s.recipient_email === email))
+        db.task_shares.push({
+          id: uuid(),
+          task_id: args.p_task_id,
+          owner_id: USER_ID,
+          recipient_email: email,
+          created_at: now(),
+        });
+      return { data: null, error: null };
+    }
+    case "place_shared_task": {
+      const placement = db.task_share_placements.find((p) => p.task_id === args.p_task_id);
+      const column = db.columns.find((c) => c.id === args.p_column_id);
+      if (placement && column) {
+        const inColumn = [
+          ...db.tasks.filter((t) => t.column_id === column.id),
+          ...db.task_share_placements.filter((p) => p.column_id === column.id),
+        ];
+        Object.assign(placement, {
+          column_id: column.id,
+          project_id: column.project_id,
+          position: inColumn.length,
+          is_archived: false,
+          updated_at: now(),
+        });
+      }
+      return { data: null, error: null };
+    }
     case "convert_note_to_task":
     case "duplicate_task":
     case "duplicate_project":
@@ -384,8 +436,16 @@ const auth = {
   updateUser: async () => ({ data: { user }, error: null }),
 };
 
+// Realtime: nothing to stream from in-memory data.
+const channel = () => {
+  const stub: any = { on: () => stub, subscribe: () => stub, unsubscribe: async () => "ok" };
+  return stub;
+};
+
 export const supabase = {
   from: (table: string) => new Query(table),
+  channel,
+  removeChannel: async () => "ok",
   rpc: (name: string, args: Row = {}) =>
     new Promise<{ data: any; error: any }>((resolve) =>
       setTimeout(() => resolve(rpc(name, args)), 20)

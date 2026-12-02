@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArchiveRestore, Loader2, Search } from "lucide-react";
+import { ArchiveRestore, Loader2, Search, Users } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PriorityBadge } from "@/components/shared/priority-badge";
-import { listArchivedTasks, updateTask } from "@/services/tasks";
+import { listArchivedTasks, updateTask, type ArchivedTask } from "@/services/tasks";
+import { updatePlacement } from "@/services/sharing";
 import { queryKeys } from "@/lib/query-client";
 import { formatDate } from "@/lib/dates";
 
@@ -59,7 +60,12 @@ export function ArchivedTasksDialog({
   });
 
   const unarchive = useMutation({
-    mutationFn: (taskId: string) => updateTask(taskId, { is_archived: false }),
+    // A shared task's archived state is the viewer's own placement.
+    mutationFn: async (task: ArchivedTask) => {
+      if (task.shared) await updatePlacement(task.id, { is_archived: false });
+      else await updateTask(task.id, { is_archived: false });
+      return task;
+    },
     onSuccess: (task) => {
       queryClient.invalidateQueries({ queryKey: queryKeys.archivedTasks(projectId) });
       queryClient.invalidateQueries({ queryKey: queryKeys.tasks(projectId) });
@@ -113,7 +119,15 @@ export function ArchivedTasksDialog({
               {tasks.map((task) => (
                 <li key={task.id} className="flex items-center gap-3 py-2.5">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">{task.title}</p>
+                    <p className="flex items-center gap-1.5 truncate text-sm font-medium">
+                      {task.shared && (
+                        <Users
+                          className="h-3.5 w-3.5 shrink-0 text-[var(--accent-solid)]"
+                          aria-label="Shared with you"
+                        />
+                      )}
+                      <span className="truncate">{task.title}</span>
+                    </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {columnNames.get(task.column_id) ?? "Unknown column"}
                       {task.completed_at
@@ -125,10 +139,10 @@ export function ArchivedTasksDialog({
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={unarchive.isPending && unarchive.variables === task.id}
-                    onClick={() => unarchive.mutate(task.id)}
+                    disabled={unarchive.isPending && unarchive.variables?.id === task.id}
+                    onClick={() => unarchive.mutate(task)}
                   >
-                    {unarchive.isPending && unarchive.variables === task.id ? (
+                    {unarchive.isPending && unarchive.variables?.id === task.id ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
                       <ArchiveRestore className="h-3.5 w-3.5" />

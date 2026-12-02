@@ -217,6 +217,44 @@ const escape = (page) => page.keyboard.press("Escape").then(() => page.waitForTi
     await page.close();
   }
 
+  // ---------- sharing ----------
+  {
+    const page = await newPage(browser);
+    await go(page, "/board/website-relaunch");
+    // The creator's side: share by email, see who it's shared with.
+    await page.getByText("Pricing page layout").click();
+    await page.waitForTimeout(500);
+    await page.getByRole("button", { name: "Share", exact: true }).click();
+    await page.waitForTimeout(500);
+    await shot(page, "share-dialog", page.getByRole("dialog").filter({ hasText: "Share task" }));
+    await escape(page);
+    await escape(page);
+
+    // A task someone shared with you, on your board.
+    await page.getByText("Accessibility audit").click();
+    await page.waitForTimeout(500);
+    await shot(page, "task-shared-with-me", page.getByRole("dialog"));
+    await escape(page);
+
+    // The inbox, and picking where a task goes.
+    await page.getByRole("button", { name: /^Shared with you/ }).click();
+    await page.waitForTimeout(600);
+    await shot(page, "shared-inbox", page.getByRole("dialog"));
+    // Saving a shot rewrites help-shots.json, which makes Vite reload the
+    // page and close the dialog; reopen it if so.
+    await page.waitForTimeout(800);
+    if (!(await page.getByRole("dialog").count())) {
+      await page.waitForLoadState("networkidle");
+      await page.getByRole("button", { name: /^Shared with you/ }).click();
+      await page.waitForTimeout(600);
+    }
+    await page.getByRole("button", { name: "Add to board" }).first().click();
+    await page.waitForTimeout(600);
+    await shot(page, "shared-inbox-add", page.getByRole("dialog"));
+    await escape(page);
+    await page.close();
+  }
+
   // ---------- light theme ----------
   {
     const page = await newPage(browser, { theme: "light" });

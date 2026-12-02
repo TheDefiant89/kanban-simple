@@ -13,12 +13,26 @@ export type {
   Note,
   ActivityLogEntry,
   ColumnSort,
+  TaskShare,
+  TaskSharePlacement,
 } from "./database";
 
 /** A task hydrated with its subtasks and tags for UI consumption. */
 export interface TaskWithRelations extends Task {
   subtasks: Subtask[];
   tags: Tag[];
+  /**
+   * How many people the viewer (the task's creator) has shared it with.
+   * 0 or absent on tasks that aren't shared, and on tasks shared *with*
+   * the viewer.
+   */
+  sharedWithCount?: number;
+  /**
+   * Set when the task was shared with the viewer by someone else: the
+   * creator's user id. The task's project_id/column_id/position/is_archived
+   * are then the viewer's own placement, not the creator's.
+   */
+  sharedBy?: string;
 }
 
 /** A column hydrated with its tasks, as rendered on the board. */

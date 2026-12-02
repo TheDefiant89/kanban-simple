@@ -83,6 +83,18 @@
     624,
     541
   ],
+  "share-dialog": [
+    448,
+    364
+  ],
+  "shared-inbox": [
+    576,
+    422
+  ],
+  "shared-inbox-add": [
+    576,
+    426
+  ],
   "shortcuts": [
     384,
     304
@@ -106,6 +118,10 @@
   "task-recurring": [
     672,
     594
+  ],
+  "task-shared-with-me": [
+    672,
+    784
   ],
   "theme-menu": [
     440,

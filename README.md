@@ -23,7 +23,7 @@ all included. See [Features](#features) below for the full list.
 
 - **Auth:** sign up, sign in, sign out, email verification, forgot/reset password,
   change password, persistent sessions. Every table is protected by Row Level Security
-  so a user can only ever see their own data.
+  so a user can only ever see their own data (and tasks explicitly shared with them).
 - **Dashboard:** unlimited projects shown as tiles with task/completed/overdue counts,
   search, sort (name / created / recently updated), create/rename/duplicate/archive/delete.
 - **Board:** default columns (Backlog, Todo, In Progress, Review, Done), plus create,
@@ -47,6 +47,11 @@ all included. See [Features](#features) below for the full list.
   grouped into a folder tree with `[[wikilinks]]`. Convert a note into a task and its
   sub-notes become subtasks; the task and note stay linked both ways — see
   [Notes](#notes) below.
+- **Task sharing:** share a task with other users by email. It arrives in their
+  "Shared with you" inbox, where they add it to any of their own projects and columns.
+  Everyone edits the same task (content, dates, completion, subtasks stay in sync, live
+  over Supabase Realtime); placement, tags and archiving stay personal. Only the creator
+  can share, unshare or delete — see [Task sharing](#task-sharing) below.
 - **Filtering & search:** All / Overdue / Today / Tomorrow / This Week / This Month /
   No Due Date / Completed, multi-select priority filter, multi-select tag filter, and
   live search across title, description and tags. Completed tasks are hidden by default.
@@ -164,12 +169,14 @@ technique:
 ## Database schema & Row Level Security
 
 Tables: `profiles`, `projects`, `columns`, `tasks`, `subtasks`, `tags`, `task_tags`,
-`activity_log`. Every table has a UUID primary key, `created_at`/`updated_at`
+`activity_log`, plus `task_shares` and `task_share_placements` for
+[task sharing](#task-sharing). Every table has a UUID primary key, `created_at`/`updated_at`
 timestamps (auto-maintained by a trigger), foreign keys with `on delete cascade`, and
 indexes on the columns used for lookups and ordering.
 
 Row Level Security is enabled on every table with policies of the form
-`auth.uid() = user_id`, so a user can only ever read or write their own rows — this is
+`auth.uid() = user_id`, so a user can only ever read or write their own rows (the one
+exception: tasks someone explicitly shared with them, see [Task sharing](#task-sharing)) — this is
 enforced in Postgres, not just in the client. `user_id` is denormalized onto every
 table (rather than requiring joins in RLS policies) for simpler policies and faster
 queries.
@@ -230,6 +237,45 @@ never rendered.
 Schema, rename propagation and the conversion RPCs are in
 `supabase/migrations/20261122120000_notes.sql`; link parsing and the tree are in
 `src/features/notes/wikilinks.ts`.
+
+## Task sharing
+
+A shared task is still **one** `tasks` row owned by its creator, so there is nothing to
+keep in sync: everyone reads and writes the same row. Two tables hold what differs per
+person (`supabase/migrations/20261202120000_task_sharing.sql`):
+
+- `task_shares` — the creator's side: "task X is shared with this email". Only the
+  creator can read or delete these rows; they're created only by the `share_task` RPC.
+- `task_share_placements` — each recipient's side: their own project, column, position
+  and archived state for the task. `column_id` null means it's in their inbox (a new
+  share, or one whose column/project they deleted). Only that recipient can read it,
+  and column privileges let them change just `column_id`, `position` and `is_archived`.
+
+Security model, enforced in Postgres:
+
+- **RLS** gives a recipient `SELECT`/`UPDATE` on a task only through their placement.
+  A trigger (`guard_shared_task_update`) stops anyone but the owner changing the owner's
+  placement and structural fields (project, column, position, archived, note link,
+  recurrence, owner). Only the owner can delete. Recipients can't re-share.
+- **Subtasks** are readable and editable by anyone on the task, and always owned by the
+  task's creator (a trigger sets `user_id`), so the creator keeps everything when they
+  unshare. Tags and note links stay personal.
+- **No account lookup.** `share_task` replies the same way whether or not the email has
+  an account, and the creator only ever sees the email they typed (recipient ids live in
+  the placements table, which they can't read), so sharing can't be used to find out who
+  is registered. A share to an unregistered or unconfirmed email waits and is claimed
+  when someone confirms that address. Sharing is limited to 50 per user per hour and 20
+  people per task, and repeating tasks can't be shared (the next occurrence would be a
+  new task the recipients don't have).
+- **Unsharing** deletes the `task_shares` row; the recipient's placement and their tag
+  links on the task go with it, and access ends immediately. A recipient who declines or
+  removes the task deletes their placement, which also removes the share row so the
+  creator can share it again.
+
+Live updates: the client subscribes (Supabase Realtime, RLS-filtered) to `UPDATE`s of the
+shared tasks it's part of, filtered by id, and to its own placements. Subtask changes
+touch their task's `updated_at`, so they arrive through the same subscription. Boards
+also refresh normally on navigation, so a dropped socket only delays updates.
 
 ## Help page screenshots
 

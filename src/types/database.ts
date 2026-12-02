@@ -105,6 +105,31 @@ export type TaskTag = {
   created_at: string;
 };
 
+/** The creator's side of a share: who a task is shared with (by email). */
+export type TaskShare = {
+  id: string;
+  task_id: string;
+  owner_id: string;
+  recipient_email: string;
+  created_at: string;
+};
+
+/**
+ * A recipient's side of a share: where the shared task sits on their own
+ * boards. column_id/project_id null = still in their inbox.
+ */
+export type TaskSharePlacement = {
+  share_id: string;
+  task_id: string;
+  recipient_id: string;
+  project_id: string | null;
+  column_id: string | null;
+  position: number;
+  is_archived: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
 export type ActivityLogEntry = {
   id: string;
   user_id: string;
@@ -170,6 +195,18 @@ export type Database = {
         Update: Partial<TaskTag>;
         Relationships: [];
       };
+      task_shares: {
+        Row: TaskShare;
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      task_share_placements: {
+        Row: TaskSharePlacement;
+        Insert: never;
+        Update: Partial<Pick<TaskSharePlacement, "column_id" | "position" | "is_archived">>;
+        Relationships: [];
+      };
       activity_log: {
         Row: ActivityLogEntry;
         Insert: Partial<ActivityLogEntry> & { user_id: string; action: string };
@@ -220,6 +257,18 @@ export type Database = {
       sync_note_task_subtasks: {
         Args: { p_task_id: string; p_child_note_ids: string[] };
         Returns: number;
+      };
+      share_task: {
+        Args: { p_task_id: string; p_email: string };
+        Returns: undefined;
+      };
+      place_shared_task: {
+        Args: { p_task_id: string; p_column_id: string };
+        Returns: undefined;
+      };
+      list_share_senders: {
+        Args: Record<string, never>;
+        Returns: { user_id: string; email: string; display_name: string | null }[];
       };
       project_task_stats: {
         Args: { p_today: string };
