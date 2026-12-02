@@ -2,7 +2,16 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, Copy, Loader2, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ArchiveRestore,
+  Copy,
+  Loader2,
+  LogOut,
+  Share2,
+  Trash2,
+  Users,
+} from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -43,6 +52,9 @@ import { nextPosition } from "@/features/board/quick-add";
 import { useTagMutations, useTags } from "@/features/board/use-tags";
 import { createSubtask, deleteSubtask, updateSubtask } from "@/services/subtasks";
 import { errorMessage } from "@/lib/utils";
+import { ShareTaskDialog } from "@/features/sharing/share-task-dialog";
+import { isSharedByMe, isSharedWithMe } from "@/features/sharing/shared-task";
+import { useSenderLabel } from "@/features/sharing/use-sharing";
 import { formatDate } from "@/lib/dates";
 import {
   PRIORITIES,
@@ -105,7 +117,12 @@ export function TaskDetailDialog({
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [subtasks, setSubtasks] = useState<SubtaskItem[]>([]);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // Shared with the viewer by someone else / created by the viewer and shared.
+  const sharedWithMe = !!task && isSharedWithMe(task);
+  const sharedByMe = !!task && isSharedByMe(task);
+  const senderLabel = useSenderLabel(task?.sharedBy);
 
   const {
     register,
@@ -174,6 +191,7 @@ export function TaskDetailDialog({
       setSubtasks([]);
     }
     setConfirmDelete(false);
+    setShareOpen(false);
   }, [open, task, defaultColumnId, defaultTitle, reset]);
 
   const recurrenceType = watch("recurrenceType");
@@ -303,6 +321,31 @@ export function TaskDetailDialog({
             <DialogTitle>{isEdit ? "Edit task" : "New task"}</DialogTitle>
           </DialogHeader>
 
+          {(sharedWithMe || sharedByMe) && (
+            <div className="flex items-start gap-2 rounded-lg border border-[color-mix(in_oklch,var(--accent-solid)_35%,transparent)] bg-[color-mix(in_oklch,var(--accent-solid)_9%,transparent)] px-3 py-2 text-xs">
+              <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-solid)]" />
+              <p className="text-muted-foreground">
+                {sharedWithMe ? (
+                  <>
+                    <span className="font-medium text-foreground">
+                      Shared with you by {senderLabel}.
+                    </span>{" "}
+                    Edits are shared with them. The column, tags and archiving are just yours.
+                  </>
+                ) : (
+                  <>
+                    <span className="font-medium text-foreground">
+                      Shared with {task!.sharedWithCount}{" "}
+                      {task!.sharedWithCount === 1 ? "person" : "people"}.
+                    </span>{" "}
+                    They see your edits and can edit it too. Tags, column and archiving stay
+                    personal.
+                  </>
+                )}
+              </p>
+            </div>
+          )}
+
           <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)} noValidate>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="task-title">Title</Label>
@@ -361,12 +404,15 @@ export function TaskDetailDialog({
               <div className="col-span-2 flex flex-col gap-1.5 sm:col-span-1">
                 <Label>Recurrence</Label>
                 <Select
+                  disabled={sharedWithMe || sharedByMe}
                   value={watch("recurrenceType")}
                   onValueChange={(v) =>
                     setValue("recurrenceType", v as TaskFormInput["recurrenceType"])
                   }
                 >
-                  <SelectTrigger>
+                  <SelectTrigger
+                    title={sharedWithMe || sharedByMe ? "Shared tasks can't repeat" : undefined}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -455,18 +501,36 @@ export function TaskDetailDialog({
               <div className="flex flex-wrap gap-1.5">
                 {isEdit && (
                   <>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        taskMutations.duplicate.mutate(task!.id, {
-                          onSuccess: () => onOpenChange(false),
-                        })
-                      }
-                    >
-                      <Copy className="h-3.5 w-3.5" /> Duplicate
-                    </Button>
+                    {!sharedWithMe && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={task!.recurrence_type !== "none"}
+                        title={
+                          task!.recurrence_type !== "none"
+                            ? "Repeating tasks can't be shared"
+                            : "Share this task with other people"
+                        }
+                        onClick={() => setShareOpen(true)}
+                      >
+                        <Share2 className="h-3.5 w-3.5" /> Share
+                      </Button>
+                    )}
+                    {!sharedWithMe && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          taskMutations.duplicate.mutate(task!.id, {
+                            onSuccess: () => onOpenChange(false),
+                          })
+                        }
+                      >
+                        <Copy className="h-3.5 w-3.5" /> Duplicate
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       variant="outline"
@@ -495,7 +559,15 @@ export function TaskDetailDialog({
                       className="text-destructive hover:text-destructive"
                       onClick={() => setConfirmDelete(true)}
                     >
-                      <Trash2 className="h-3.5 w-3.5" /> Delete
+                      {sharedWithMe ? (
+                        <>
+                          <LogOut className="h-3.5 w-3.5" /> Remove
+                        </>
+                      ) : (
+                        <>
+                          <Trash2 className="h-3.5 w-3.5" /> Delete
+                        </>
+                      )}
                     </Button>
                   </>
                 )}
@@ -517,9 +589,15 @@ export function TaskDetailDialog({
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete this task?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {sharedWithMe ? "Remove this task from your board?" : "Delete this task?"}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently deletes the task and its subtasks. This action cannot be undone.
+              {sharedWithMe
+                ? `${senderLabel} keeps it; it's just no longer shared with you. They can share it again.`
+                : sharedByMe
+                  ? "This permanently deletes the task and its subtasks for you and everyone it's shared with. This action cannot be undone."
+                  : "This permanently deletes the task and its subtasks. This action cannot be undone."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -528,16 +606,28 @@ export function TaskDetailDialog({
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               onClick={() => {
                 // Optimistic: the card disappears now; a failure restores it.
-                if (task) taskMutations.remove.mutate(task.id);
+                if (task) {
+                  if (sharedWithMe) taskMutations.leave.mutate(task.id);
+                  else taskMutations.remove.mutate(task.id);
+                }
                 setConfirmDelete(false);
                 onOpenChange(false);
               }}
             >
-              Delete
+              {sharedWithMe ? "Remove" : "Delete"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {task && !sharedWithMe && (
+        <ShareTaskDialog
+          open={shareOpen}
+          onOpenChange={setShareOpen}
+          taskId={task.id}
+          taskTitle={task.title}
+        />
+      )}
     </>
   );
 }

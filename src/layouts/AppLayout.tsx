@@ -17,6 +17,8 @@ import {
 import { NeonBackdrop } from "@/components/shared/neon-backdrop";
 import { toast } from "sonner";
 import { cn, errorMessage } from "@/lib/utils";
+import { SharedInboxButton } from "@/features/sharing/shared-inbox";
+import { useSharedTaskSync } from "@/features/sharing/use-shared-task-sync";
 
 // Loaded on first open: it brings the markdown renderer with it.
 const NotesPanel = lazy(() => import("@/features/notes/notes-panel"));
@@ -27,6 +29,7 @@ export function AppLayout() {
   const navigate = useNavigate();
   const notesOpen = useNotesStore((s) => s.open);
   const toggleNotes = useNotesStore((s) => s.toggleOpen);
+  useSharedTaskSync();
 
   const handleSignOut = async () => {
     try {
@@ -66,6 +69,8 @@ export function AppLayout() {
         </Link>
 
         <div className="ml-auto flex items-center gap-2">
+          <SharedInboxButton className={iconBtn} />
+
           <button
             className={cn(
               iconBtn,

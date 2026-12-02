@@ -1,23 +1,19 @@
 import { supabase } from "@/supabase/client";
 import { fetchAllPages } from "@/lib/fetch-all";
 import type { Priority, RecurrenceType, Subtask, Tag, Task, TaskWithRelations } from "@/types";
+import { hydrate, TASK_SELECT, type RawTask } from "@/services/task-rows";
+import { listArchivedSharedTasks, listSharedBoardTasks } from "@/services/sharing";
 
-type RawTask = Task & {
-  subtasks: TaskWithRelations["subtasks"];
-  task_tags: { tag_id: string; tags: Tag | null }[];
-};
-
-function hydrate(raw: RawTask): TaskWithRelations {
-  const { task_tags, subtasks, ...task } = raw;
-  return {
-    ...task,
-    subtasks: [...subtasks].sort((a, b) => a.position - b.position),
-    tags: task_tags.map((tt) => tt.tags).filter((t): t is Tag => t !== null),
-  };
+/**
+ * Everything on a board: the viewer's own tasks in the project, plus tasks
+ * others shared with them that they placed here.
+ */
+export async function listBoardTasks(projectId: string): Promise<TaskWithRelations[]> {
+  const [own, shared] = await Promise.all([listTasks(projectId), listSharedBoardTasks(projectId)]);
+  return shared.length > 0 ? [...own, ...shared] : own;
 }
 
-const TASK_SELECT = "*, subtasks(*), task_tags(tag_id, tags(*))";
-
+/** The viewer's own tasks in a project (not ones shared with them). */
 export async function listTasks(
   projectId: string,
   includeArchived = false
@@ -43,6 +39,8 @@ export interface ArchivedTask {
   priority: Priority;
   completed_at: string | null;
   updated_at: string;
+  /** Shared with the viewer: unarchiving restores their placement. */
+  shared?: boolean;
 }
 
 export const ARCHIVED_PAGE_SIZE = 50;
@@ -73,7 +71,10 @@ export async function listArchivedTasks(
     .range(from, from + ARCHIVED_PAGE_SIZE);
   if (error) throw error;
   const rows = (data ?? []) as ArchivedTask[];
-  return { tasks: rows.slice(0, ARCHIVED_PAGE_SIZE), hasMore: rows.length > ARCHIVED_PAGE_SIZE };
+  const tasks = rows.slice(0, ARCHIVED_PAGE_SIZE);
+  // Archived shared tasks are few; they lead the first page.
+  const shared = page === 0 ? await listArchivedSharedTasks(projectId, term) : [];
+  return { tasks: [...shared, ...tasks], hasMore: rows.length > ARCHIVED_PAGE_SIZE };
 }
 
 export interface CreateTaskInput {

@@ -1,7 +1,7 @@
 import { memo } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { CalendarClock, CheckSquare, NotebookPen, Repeat } from "lucide-react";
+import { CalendarClock, CheckSquare, NotebookPen, Repeat, Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { PriorityBadge } from "@/components/shared/priority-badge";
@@ -10,6 +10,8 @@ import { isTempTask } from "@/features/board/quick-add";
 import { cn } from "@/lib/utils";
 import { useNotesStore } from "@/store/notes-store";
 import { PRIORITY_COLORS, type TaskWithRelations } from "@/types";
+import { isSharedByMe, isSharedWithMe } from "@/features/sharing/shared-task";
+import { useSenderLabel } from "@/features/sharing/use-sharing";
 
 interface TaskCardProps {
   task: TaskWithRelations;
@@ -84,6 +86,7 @@ export const TaskCard = memo(function TaskCard({
         {task.recurrence_type !== "none" && (
           <Repeat className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
         )}
+        {(isSharedByMe(task) || isSharedWithMe(task)) && <SharedIcon task={task} />}
         {task.note_id && <OpenNoteButton noteId={task.note_id} />}
       </div>
 
@@ -140,5 +143,24 @@ function OpenNoteButton({ noteId }: { noteId: string }) {
     >
       <NotebookPen className="h-3.5 w-3.5" />
     </button>
+  );
+}
+
+/** Marks a shared task: who it's shared with, or who shared it. */
+function SharedIcon({ task }: { task: TaskWithRelations }) {
+  const sender = useSenderLabel(task.sharedBy);
+  const count = task.sharedWithCount ?? 0;
+  const label = task.sharedBy
+    ? `Shared with you by ${sender}`
+    : `Shared with ${count} ${count === 1 ? "person" : "people"}`;
+  return (
+    <span
+      className="mt-0.5 shrink-0 text-[var(--accent-solid)]"
+      title={label}
+      aria-label={label}
+      role="img"
+    >
+      <Users className="h-3.5 w-3.5" />
+    </span>
   );
 }

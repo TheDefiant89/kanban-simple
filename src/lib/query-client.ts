@@ -43,6 +43,10 @@ export const queryKeys = {
   tags: ["tags"] as const,
   notes: ["notes"] as const,
   noteTasks: ["note-tasks"] as const,
+  taskShares: (taskId: string) => ["task-shares", taskId] as const,
+  sharedInbox: ["shared-inbox"] as const,
+  shareSenders: ["share-senders"] as const,
+  sharedTaskIds: ["shared-task-ids"] as const,
 };
 
 /** What an optimistic onMutate hands to onError so the patch can be undone. */

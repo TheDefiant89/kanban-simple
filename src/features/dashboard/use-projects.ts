@@ -12,7 +12,7 @@ import {
 } from "@/services/projects";
 import { listProjectTaskStats } from "@/services/tasks";
 import { listColumns } from "@/services/columns";
-import { listTasks } from "@/services/tasks";
+import { listBoardTasks } from "@/services/tasks";
 import type { Project } from "@/types";
 
 export function useProjectsWithStats(includeArchived = false) {
@@ -54,7 +54,7 @@ export function usePrefetchBoard() {
     });
     void queryClient.prefetchQuery({
       queryKey: queryKeys.tasks(project.id),
-      queryFn: () => listTasks(project.id),
+      queryFn: () => listBoardTasks(project.id),
     });
   };
 }

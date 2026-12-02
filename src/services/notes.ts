@@ -1,4 +1,5 @@
 import { supabase } from "@/supabase/client";
+import { currentUserId } from "@/services/session";
 import { fetchAllPages } from "@/lib/fetch-all";
 import type { Note } from "@/types";
 
@@ -65,6 +66,9 @@ type RawNoteTask = Omit<NoteTask, "project" | "subtask_count" | "subtask_done"> 
 
 /** Every active task that was created from a note. */
 export async function listNoteTasks(): Promise<NoteTask[]> {
+  // Own tasks only: tasks shared with the viewer are readable too, but
+  // their note links point at someone else's notes.
+  const userId = await currentUserId();
   const rows = await fetchAllPages<RawNoteTask>(
     (from, to) =>
       supabase
@@ -72,6 +76,7 @@ export async function listNoteTasks(): Promise<NoteTask[]> {
         .select(
           "id, note_id, title, completed_at, project_id, projects(name, slug, color), subtasks(is_completed)"
         )
+        .eq("user_id", userId)
         .not("note_id", "is", null)
         .eq("is_archived", false)
         .order("id", { ascending: true })

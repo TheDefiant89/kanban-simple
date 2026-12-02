@@ -8,12 +8,14 @@ import {
   createTask,
   deleteTask,
   duplicateTask,
-  listTasks,
+  listBoardTasks,
   reorderTasks,
   updateTask,
   updateTaskTags,
   type UpdateTaskInput,
 } from "@/services/tasks";
+import { leaveSharedTask, updatePlacement } from "@/services/sharing";
+import { isSharedWithMe, splitSharedUpdate, viewOfSavedRow } from "@/features/sharing/shared-task";
 import { listColumns } from "@/services/columns";
 import { getProject, getProjectBySlug } from "@/services/projects";
 import { nextPosition, TEMP_TASK_PREFIX } from "@/features/board/quick-add";
@@ -49,7 +51,7 @@ export function useBoardData(projectId: string) {
 
   const tasksQuery = useQuery({
     queryKey: queryKeys.tasks(projectId),
-    queryFn: () => listTasks(projectId),
+    queryFn: () => listBoardTasks(projectId),
     enabled: !!projectId,
   });
 
@@ -167,7 +169,9 @@ export function useTaskMutations(projectId: string) {
    * and tags unless new tags are given), or re-fetches when the save had
    * server-side effects beyond the row itself.
    */
-  const applySavedRow = (before: TaskWithRelations, row: Task, tagIds?: string[]) => {
+  const applySavedRow = (before: TaskWithRelations, savedRow: Task, tagIds?: string[]) => {
+    // A shared task's row carries its creator's placement; keep ours.
+    const row = viewOfSavedRow(before, savedRow);
     // Resolve the new tag set from what's loaded; a tag created moments ago
     // may not be in the tags query yet, in which case re-fetch instead.
     let tags: Tag[] | undefined;
@@ -218,13 +222,23 @@ export function useTaskMutations(projectId: string) {
       tagIds?: string[];
     }) => {
       const change = tagIds ? diffTags(task.tags, tagIds) : null;
-      const [row] = await Promise.all([
-        updateTask(task.id, updates),
+      const saveTags =
         change && (change.add.length > 0 || change.remove.length > 0)
           ? updateTaskTags(task.id, change)
-          : undefined,
+          : undefined;
+      if (!isSharedWithMe(task)) {
+        const [row] = await Promise.all([updateTask(task.id, updates), saveTags]);
+        return row;
+      }
+      // Shared with us: content goes to the shared task, where it sits on
+      // our board goes to our placement.
+      const { content, placement } = splitSharedUpdate(task, updates);
+      const [row] = await Promise.all([
+        Object.keys(content).length > 0 ? updateTask(task.id, content) : undefined,
+        Object.keys(placement).length > 0 ? updatePlacement(task.id, placement) : undefined,
+        saveTags,
       ]);
-      return row;
+      return viewOfSavedRow(task, row ?? task, placement);
     },
     onSuccess: (row, { task, tagIds }) => {
       applySavedRow(task, row, tagIds);
@@ -270,6 +284,23 @@ export function useTaskMutations(projectId: string) {
     onSuccess: () => toast.success("Task deleted"),
     onError: (_error, _vars, context) => rollback(queryClient, tasksKey, context),
     meta: { errorMessage: "Failed to delete task" },
+  });
+
+  // A task someone shared with us: take it off our board (the creator
+  // keeps it). Optimistic, like delete.
+  const leave = useMutation({
+    mutationFn: leaveSharedTask,
+    onMutate: (taskId) =>
+      patchOptimistically<TaskList>(queryClient, tasksKey, (old) =>
+        old.filter((t) => t.id !== taskId)
+      ),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.sharedTaskIds });
+      queryClient.invalidateQueries({ queryKey: queryKeys.projects });
+      toast.success("Removed from your board");
+    },
+    onError: (_error, _vars, context) => rollback(queryClient, tasksKey, context),
+    meta: { errorMessage: "Failed to remove task" },
   });
 
   const duplicate = useMutation({
@@ -380,5 +411,5 @@ export function useTaskMutations(projectId: string) {
     [queryClient, projectId, quickCreateMutate]
   );
 
-  return { create, update, reorder, remove, duplicate, setCompleted, quickAdd };
+  return { create, update, reorder, remove, leave, duplicate, setCompleted, quickAdd };
 }
