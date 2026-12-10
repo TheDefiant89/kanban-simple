@@ -8,7 +8,7 @@ import { AppLayout } from "@/layouts/AppLayout";
 import { ProtectedRoute, PublicOnlyRoute } from "@/layouts/ProtectedRoute";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { LayoutGrid } from "lucide-react";
+import { BrandMark } from "@/components/shared/brand-mark";
 
 const Login = lazy(() => import("@/pages/Login"));
 const Register = lazy(() => import("@/pages/Register"));
@@ -23,7 +23,7 @@ const Help = lazy(() => import("@/pages/Help"));
 function PageFallback() {
   return (
     <div className="flex flex-1 items-center justify-center py-24">
-      <LayoutGrid className="h-8 w-8 animate-pulse text-primary" />
+      <BrandMark size={32} className="animate-pulse" />
     </div>
   );
 }

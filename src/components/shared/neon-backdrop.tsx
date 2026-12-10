@@ -8,7 +8,9 @@ export function NeonBackdrop() {
   return (
     <div
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-[0.28] transition-opacity duration-500 dark:opacity-40"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden transition-opacity duration-500"
+      // Per-theme strength (globals.css); 0 in Mono.
+      style={{ opacity: "var(--backdrop-opacity)" }}
     >
       <span
         className="absolute rounded-full"

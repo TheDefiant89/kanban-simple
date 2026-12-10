@@ -1,9 +1,21 @@
 import { lazy, Suspense } from "react";
 import { Link, Outlet, useNavigate } from "react-router-dom";
-import { LayoutGrid, LogOut, Moon, NotebookPen, Settings, Sun, SunMoon } from "lucide-react";
+import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
+import {
+  Check,
+  Contrast,
+  LogOut,
+  Moon,
+  MoonStar,
+  NotebookPen,
+  Settings,
+  Sun,
+  SunMoon,
+  type LucideIcon,
+} from "lucide-react";
 import { useAuth } from "@/features/auth/auth-context";
 import { signOut } from "@/services/auth";
-import { useThemeStore } from "@/store/theme-store";
+import { isTheme, useThemeStore, type Theme } from "@/store/theme-store";
 import { useNotesStore } from "@/store/notes-store";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -15,10 +27,69 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { NeonBackdrop } from "@/components/shared/neon-backdrop";
+import { BrandMark } from "@/components/shared/brand-mark";
 import { toast } from "sonner";
 import { cn, errorMessage } from "@/lib/utils";
 import { SharedInboxButton } from "@/features/sharing/shared-inbox";
 import { useSharedTaskSync } from "@/features/sharing/use-shared-task-sync";
+
+const THEME_OPTIONS: { id: Theme; label: string; icon: LucideIcon }[] = [
+  { id: "light", label: "Light", icon: Sun },
+  { id: "dark", label: "Neon", icon: Moon },
+  { id: "midnight", label: "Midnight", icon: MoonStar },
+  { id: "mono", label: "Mono", icon: Contrast },
+  { id: "system", label: "System", icon: SunMoon },
+];
+
+/** Wrapper props that scope the theme tokens, so a preview draws that variant. */
+function themeScope(theme: Exclude<Theme, "system">): {
+  className?: string;
+  "data-theme"?: string;
+} {
+  switch (theme) {
+    case "light":
+      return { "data-theme": "light" };
+    case "dark":
+      return { className: "dark" };
+    case "midnight":
+      return { className: "dark", "data-theme": "midnight" };
+    case "mono":
+      return { "data-theme": "mono" };
+  }
+}
+
+/** The 14 px mark as it looks in `theme`, whatever the current theme is. */
+function ThemePreview({ theme }: { theme: Theme }) {
+  const mark = <BrandMark size={14} className="block shadow-none" />;
+  if (theme === "system") {
+    // Light and Neon split on the diagonal.
+    return (
+      <span className="relative block h-3.5 w-3.5 shrink-0">
+        <span {...themeScope("light")} className="absolute inset-0">
+          {mark}
+        </span>
+        <span
+          {...themeScope("dark")}
+          className="dark absolute inset-0"
+          style={{ clipPath: "polygon(100% 0, 100% 100%, 0 100%)" }}
+        >
+          {mark}
+        </span>
+      </span>
+    );
+  }
+  const { className, ...rest } = themeScope(theme);
+  return (
+    <span {...rest} className={cn("block shrink-0", className)}>
+      {theme === "mono" ? (
+        // The ink tile vanishes on a dark menu; a hairline keeps its shape.
+        <BrandMark size={14} className="block shadow-none ring-1 ring-border-strong" />
+      ) : (
+        mark
+      )}
+    </span>
+  );
+}
 
 // Loaded on first open: it brings the markdown renderer with it.
 const NotesPanel = lazy(() => import("@/features/notes/notes-panel"));
@@ -43,6 +114,8 @@ export function AppLayout() {
     }
   };
 
+  const ThemeIcon = THEME_OPTIONS.find((option) => option.id === theme)?.icon ?? Moon;
+
   const initials = user?.email?.slice(0, 2).toUpperCase() ?? "??";
 
   const iconBtn =
@@ -59,9 +132,7 @@ export function AppLayout() {
         style={{ background: "var(--hdr)" }}
       >
         <Link to="/dashboard" className="flex items-center gap-2.5">
-          <div className="bg-accent-grad neon flex h-[30px] w-[30px] items-center justify-center rounded-[9px] text-white">
-            <LayoutGrid className="h-4 w-4" />
-          </div>
+          <BrandMark size={30} />
           <span className="font-display hidden text-[16px] font-semibold sm:inline">
             Kanban<span style={{ color: "var(--accent-solid)" }}>.</span> Simple
             <span style={{ color: "var(--accent-solid)" }}>.</span>
@@ -87,26 +158,34 @@ export function AppLayout() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className={iconBtn} aria-label="Toggle theme">
-                {theme === "dark" ? (
-                  <Moon className="h-4 w-4" />
-                ) : theme === "light" ? (
-                  <Sun className="h-4 w-4" />
-                ) : (
-                  <SunMoon className="h-4 w-4" />
-                )}
+              <button className={iconBtn} aria-label="Toggle theme" title="Theme">
+                <ThemeIcon className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setTheme("light")}>
-                <Sun className="h-4 w-4" /> Light
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme("dark")}>
-                <Moon className="h-4 w-4" /> Dark
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme("system")}>
-                <SunMoon className="h-4 w-4" /> System
-              </DropdownMenuItem>
+            <DropdownMenuContent align="end" className="min-w-40">
+              <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
+                Theme
+              </DropdownMenuLabel>
+              <DropdownMenuPrimitive.RadioGroup
+                value={theme}
+                onValueChange={(value) => isTheme(value) && setTheme(value)}
+              >
+                {THEME_OPTIONS.map((option) => (
+                  <DropdownMenuPrimitive.RadioItem
+                    key={option.id}
+                    value={option.id}
+                    className="relative flex cursor-pointer select-none items-center gap-2.5 rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground"
+                  >
+                    <ThemePreview theme={option.id} />
+                    {option.label}
+                    <span className="absolute right-2 flex h-3.5 w-3.5 items-center justify-center">
+                      <DropdownMenuPrimitive.ItemIndicator>
+                        <Check className="h-4 w-4" />
+                      </DropdownMenuPrimitive.ItemIndicator>
+                    </span>
+                  </DropdownMenuPrimitive.RadioItem>
+                ))}
+              </DropdownMenuPrimitive.RadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
 

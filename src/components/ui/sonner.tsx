@@ -3,10 +3,12 @@ import { useThemeStore } from "@/store/theme-store";
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const theme = useThemeStore((s) => s.theme);
+  // Sonner only knows light, dark and system.
+  const sonnerTheme = theme === "midnight" ? "dark" : theme === "mono" ? "light" : theme;
 
   return (
     <Sonner
-      theme={theme === "system" ? "system" : theme}
+      theme={sonnerTheme}
       className="toaster group"
       position="bottom-right"
       // Keep toasts above the iOS home indicator / clear of the notch.

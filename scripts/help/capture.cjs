@@ -201,7 +201,7 @@ const escape = (page) => page.keyboard.press("Escape").then(() => page.waitForTi
 
     // Theme menu
     await page.getByRole("button", { name: "Toggle theme" }).click();
-    await shot(page, "theme-menu", page, { clip: { x: 1000, y: 0, width: 440, height: 200 } });
+    await shot(page, "theme-menu", page, { clip: { x: 1000, y: 0, width: 440, height: 290 } });
     await escape(page);
     await page.close();
   }

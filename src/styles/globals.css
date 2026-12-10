@@ -74,6 +74,9 @@
   --ring: oklch(0.72 0.13 210);
   --success: oklch(0.6 0.17 145);
   --warning: oklch(0.75 0.16 75);
+
+  /* Decorative neon backdrop (components/shared/neon-backdrop.tsx) */
+  --backdrop-opacity: 0.28;
 }
 
 .dark {
@@ -114,6 +117,114 @@
   --ring: oklch(0.8 0.12 205);
   --success: oklch(0.68 0.17 145);
   --warning: oklch(0.8 0.16 75);
+
+  --backdrop-opacity: 0.4;
+}
+
+/* Midnight: Neon's darker, quieter sibling. Applied together with .dark so
+   every `dark:` variant still holds; the cyan stays, the glow is dialled
+   down and the gradient tile goes. */
+.dark[data-theme="midnight"] {
+  --background: oklch(0.12 0.01 264);
+  --panel: oklch(0.16 0.012 264);
+  --card: oklch(0.195 0.014 264);
+  --popover: oklch(0.16 0.012 264);
+  --secondary: oklch(0.18 0.013 264);
+  --muted: oklch(0.18 0.013 264);
+  --accent: oklch(0.18 0.013 264);
+  --hdr: oklch(0.13 0.01 264 / 0.75);
+  --glow-a: 18%;
+  --glow-b: 8%;
+  --backdrop-opacity: 0.22;
+}
+
+/* Mono: a light theme with neutral (chroma 0) surfaces, ink as the accent
+   and no neon. Task colours stay because they carry meaning; only their
+   glow goes (--glow-a/b: 0%). */
+[data-theme="mono"] {
+  color-scheme: light;
+  --background: oklch(0.99 0 0);
+  --foreground: oklch(0.18 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.18 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.18 0 0);
+  --secondary: oklch(1 0 0);
+  --secondary-foreground: oklch(0.18 0 0);
+  --accent: oklch(1 0 0);
+  --accent-foreground: oklch(0.18 0 0);
+  --panel: oklch(0.965 0 0);
+  --muted: oklch(0.965 0 0);
+  --muted-foreground: oklch(0.48 0 0);
+  --border: oklch(0.9 0 0);
+  --border-strong: oklch(0.84 0 0);
+  --input: oklch(0.9 0 0);
+  --hdr: oklch(1 0 0 / 0.8);
+  --primary: #17181c;
+  --primary-foreground: #ffffff;
+  --accent-solid: #17181c;
+  --accent-glow: #17181c;
+  --accent-grad: linear-gradient(135deg, #17181c, #17181c);
+  --ring: oklch(0.45 0 0);
+  --glow-a: 0%;
+  --glow-b: 0%;
+  --backdrop-opacity: 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Brand mark tokens (components/shared/brand-mark.tsx). Declared per theme
+   so a mark inside a wrapper carrying another theme's class/data-theme (the
+   theme menu previews) draws that theme's variant.
+   --------------------------------------------------------------------------- */
+:root,
+[data-theme="light"] {
+  --mark-tile: #0aa6c4;
+  --mark-tile-stroke: transparent;
+  --mark-ink: #0b1a24;
+  --mark-ink-2: 1;
+  --mark-ink-3: 1;
+  --mark-shadow: 0 1px 2px rgb(20 22 30 / 0.08), 0 8px 24px rgb(10 166 196 / 0.18);
+  --mark-filter: none;
+}
+.dark {
+  --mark-tile: #3fd8ee;
+  --mark-tile-stroke: transparent;
+  --mark-ink: #0b1a24;
+  --mark-ink-2: 1;
+  --mark-ink-3: 1;
+  /* Same two-layer glow as .neon */
+  --mark-shadow:
+    0 0 8px color-mix(in srgb, var(--accent-glow) var(--glow-a), transparent),
+    0 0 20px color-mix(in srgb, var(--accent-glow) var(--glow-b), transparent);
+  --mark-filter: none;
+}
+.dark[data-theme="midnight"] {
+  --mark-tile: var(--card);
+  --mark-tile-stroke: var(--border-strong);
+  --mark-ink: #3fd8ee;
+  --mark-ink-2: 0.8;
+  --mark-ink-3: 0.6;
+  /* The glow sits on the bars, not the tile. */
+  --mark-shadow: none;
+  --mark-filter: drop-shadow(0 0 6px rgb(34 211 238 / 0.45));
+}
+[data-theme="mono"] {
+  --mark-tile: #17181c;
+  --mark-tile-stroke: transparent;
+  --mark-ink: #ffffff;
+  --mark-ink-2: 1;
+  --mark-ink-3: 1;
+  --mark-shadow: none;
+  --mark-filter: none;
+}
+
+/* In a layer so utilities (e.g. shadow-none) can still override it. */
+@layer components {
+  .brand-mark {
+    border-radius: 30%;
+    box-shadow: var(--mark-shadow);
+    filter: var(--mark-filter);
+  }
 }
 
 @theme inline {

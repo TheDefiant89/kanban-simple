@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/auth-context";
-import { LayoutGrid } from "lucide-react";
+import { BrandMark } from "@/components/shared/brand-mark";
 
 export function ProtectedRoute() {
   const { user, loading } = useAuth();
@@ -9,7 +9,7 @@ export function ProtectedRoute() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <LayoutGrid className="h-8 w-8 animate-pulse text-primary" />
+        <BrandMark size={32} className="animate-pulse" />
       </div>
     );
   }
@@ -27,7 +27,7 @@ export function PublicOnlyRoute() {
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <LayoutGrid className="h-8 w-8 animate-pulse text-primary" />
+        <BrandMark size={32} className="animate-pulse" />
       </div>
     );
   }

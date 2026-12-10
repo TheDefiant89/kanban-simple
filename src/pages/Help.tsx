@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, BookOpen, LayoutGrid } from "lucide-react";
+import { ArrowLeft, BookOpen } from "lucide-react";
+import { BrandMark } from "@/components/shared/brand-mark";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/features/auth/auth-context";
 import { useDocumentTitle } from "@/lib/use-document-title";
@@ -389,12 +390,13 @@ const SECTIONS: Section[] = [
   },
   {
     id: "appearance",
-    title: "Light and dark theme",
+    title: "Themes",
     body: (
       <>
         <p>
-          Use the moon/sun button in the top bar to choose <b>Light</b>, <b>Dark</b>, or{" "}
-          <b>System</b> (follows your device).
+          Use the theme button in the top bar to choose <b>Light</b>, <b>Neon</b> (dark),{" "}
+          <b>Midnight</b> (darker and quieter), <b>Mono</b> (black and white, no glow), or{" "}
+          <b>System</b> (switches between Light and Neon with your device).
         </p>
         <Shot name="theme-menu" alt="Choosing a theme" narrow />
         <Shot name="board-light" alt="The board in the light theme" />
@@ -462,9 +464,7 @@ export default function Help() {
           <ArrowLeft className="h-4 w-4" />
         </Button>
         <Link to={user ? "/dashboard" : "/login"} className="flex items-center gap-2.5">
-          <div className="bg-accent-grad flex h-[28px] w-[28px] items-center justify-center rounded-[8px] text-white">
-            <LayoutGrid className="h-4 w-4" />
-          </div>
+          <BrandMark size={28} />
           <span className="font-display text-[15px] font-semibold">How-to guide</span>
         </Link>
       </header>
