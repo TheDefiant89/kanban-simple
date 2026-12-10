@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import {
   Archive,
+  ArrowLeft,
   BookOpen,
   Download,
   KeyRound,
@@ -106,11 +107,30 @@ export default function Settings() {
     setDeleteConfirmOpen(false);
   };
 
+  const goBack = () => {
+    // Back to the board (or wherever) the user came from; the dashboard if
+    // Settings was opened directly.
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate("/dashboard");
+  };
+
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6">
-      <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-sm text-muted-foreground">Manage your account and data</p>
+      <div className="flex items-start gap-2 sm:gap-3">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="-ml-2 mt-0.5 shrink-0"
+          onClick={goBack}
+          aria-label="Back"
+          title="Back"
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
+        <div>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">Settings</h1>
+          <p className="text-sm text-muted-foreground">Manage your account and data</p>
+        </div>
       </div>
 
       <Card>
