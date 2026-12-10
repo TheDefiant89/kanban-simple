@@ -1,6 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="8" fill="#6366f1"/>
-  <rect x="7" y="8" width="6" height="16" rx="2" fill="white" fill-opacity="0.95"/>
-  <rect x="15" y="8" width="6" height="10" rx="2" fill="white" fill-opacity="0.75"/>
-  <rect x="23" y="8" width="2" height="6" rx="1" fill="white" fill-opacity="0.55"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>.t{fill:#0aa6c4}@media (prefers-color-scheme: dark){.t{fill:#3fd8ee}}</style>
+  <rect class="t" width="64" height="64" rx="19"/>
+  <rect x="10" y="14" width="10" height="36" rx="5" fill="#0b1a24"/>
+  <rect x="27" y="14" width="10" height="24" rx="5" fill="#0b1a24"/>
+  <circle cx="49" cy="19" r="5" fill="#0b1a24"/>
 </svg>

@@ -1,5 +1,5 @@
 import { Outlet } from "react-router-dom";
-import { LayoutGrid } from "lucide-react";
+import { BrandMark } from "@/components/shared/brand-mark";
 import { NeonBackdrop } from "@/components/shared/neon-backdrop";
 
 export function AuthLayout() {
@@ -8,9 +8,7 @@ export function AuthLayout() {
       <NeonBackdrop />
       <div className="relative z-10 w-full max-w-[400px]">
         <div className="mb-7 flex flex-col items-center gap-3">
-          <div className="bg-accent-grad neon-lg flex h-[52px] w-[52px] items-center justify-center rounded-[15px] text-white">
-            <LayoutGrid className="h-6 w-6" />
-          </div>
+          <BrandMark size={52} />
           <span className="font-display text-lg font-semibold">
             Kanban<span style={{ color: "var(--accent-solid)" }}>.</span> Simple
             <span style={{ color: "var(--accent-solid)" }}>.</span>

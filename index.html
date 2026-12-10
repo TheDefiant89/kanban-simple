@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f8f9fb" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#17181c" media="(prefers-color-scheme: dark)" />
+    <!-- Set per theme by the bootstrap script below and theme-store.ts -->
+    <meta name="theme-color" id="theme-color" content="#17181c" />
     <meta
       name="description"
       content="A fast, modern Kanban board for organising projects and tasks."
@@ -22,7 +22,7 @@
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'sha256-+wH0wqIG6cwUOCMae8Mhp/SnG9GE2ZKcNz8V7i3IDWk=' 'sha256-mHegTjg5uvXBjcTeXY6laNbE/oKRffp1bPWMXHqBaxA=' 'sha256-mUi3sp1BCiNR/ncfHzlpnRF+ioHl0cp8SaIOBftZWS8='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' %VITE_SUPABASE_URL%; base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
+      content="default-src 'self'; script-src 'self' 'sha256-+wH0wqIG6cwUOCMae8Mhp/SnG9GE2ZKcNz8V7i3IDWk=' 'sha256-BlnTS5sXAL0R0zbz1YPgrGyM/6/JtiRoIX3xK7wZ3NA=' 'sha256-mUi3sp1BCiNR/ncfHzlpnRF+ioHl0cp8SaIOBftZWS8='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' %VITE_SUPABASE_URL%; base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
     />
     <title>Kanban. Simple.</title>
     <!--
@@ -68,15 +68,23 @@
     </script>
     <script>
       // Apply the persisted/system theme before first paint to avoid a
-      // flash of the wrong color scheme while React and Zustand hydrate.
+      // flash of the wrong theme while React and Zustand hydrate. Mirrors
+      // applyTheme in src/store/theme-store.ts. Editing this script changes
+      // its sha256: update the hash in the CSP above to match.
       (function () {
         try {
+          var root = document.documentElement;
           var stored = JSON.parse(localStorage.getItem("kanban-theme") || "null");
           var theme = stored && stored.state ? stored.state.theme : "dark";
-          var isDark =
-            theme === "dark" ||
-            (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-          document.documentElement.classList.toggle("dark", isDark);
+          var colors = { light: "#f8f9fb", dark: "#17181c", midnight: "#0f1014", mono: "#ffffff" };
+          if (theme === "system") {
+            theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          }
+          if (!colors[theme]) theme = "dark";
+          root.classList.toggle("dark", theme === "dark" || theme === "midnight");
+          if (theme === "midnight" || theme === "mono") root.setAttribute("data-theme", theme);
+          var meta = document.getElementById("theme-color");
+          if (meta) meta.setAttribute("content", colors[theme]);
         } catch (e) {}
       })();
     </script>

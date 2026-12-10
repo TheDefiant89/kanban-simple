@@ -3,7 +3,8 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
-import { Loader2, LayoutGrid } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { BrandMark } from "@/components/shared/brand-mark";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -43,7 +44,7 @@ export default function ResetPassword() {
   if (loading) {
     return (
       <div className="flex min-h-40 items-center justify-center">
-        <LayoutGrid className="h-8 w-8 animate-pulse text-primary" />
+        <BrandMark size={32} className="animate-pulse" />
       </div>
     );
   }
