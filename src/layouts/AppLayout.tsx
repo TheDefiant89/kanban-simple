@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react";
-import { Link, Outlet, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
 import {
+  CalendarDays,
   Check,
   Contrast,
   LogOut,
@@ -98,6 +99,7 @@ export function AppLayout() {
   const { user } = useAuth();
   const { theme, setTheme } = useThemeStore();
   const navigate = useNavigate();
+  const onCalendar = useLocation().pathname.startsWith("/calendar");
   const notesOpen = useNotesStore((s) => s.open);
   const toggleNotes = useNotesStore((s) => s.toggleOpen);
   useSharedTaskSync();
@@ -140,6 +142,20 @@ export function AppLayout() {
         </Link>
 
         <div className="ml-auto flex items-center gap-2">
+          <Link
+            to="/calendar"
+            className={cn(
+              iconBtn,
+              onCalendar &&
+                "border-[color-mix(in_oklch,var(--accent-solid)_45%,transparent)] bg-[color-mix(in_oklch,var(--accent-solid)_14%,transparent)] text-foreground"
+            )}
+            aria-label="Calendar"
+            aria-current={onCalendar ? "page" : undefined}
+            title="Calendar"
+          >
+            <CalendarDays className="h-4 w-4" />
+          </Link>
+
           <SharedInboxButton className={iconBtn} />
 
           <button

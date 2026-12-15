@@ -38,6 +38,8 @@ export const queryKeys = {
   columns: (projectId: string) => ["columns", projectId] as const,
   tasks: (projectId: string) => ["tasks", projectId] as const,
   tasksAll: ["tasks"] as const,
+  /** Every open-project task, for the calendar (under tasksAll so it refreshes with them). */
+  calendarTasks: ["tasks", "__calendar"] as const,
   archivedTasks: (projectId: string) => ["archived-tasks", projectId] as const,
   autoArchiveDays: ["profile", "auto-archive-days"] as const,
   tags: ["tags"] as const,

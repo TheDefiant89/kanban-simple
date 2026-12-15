@@ -3,6 +3,7 @@ import { fetchAllPages } from "@/lib/fetch-all";
 import type { Priority, RecurrenceType, Subtask, Tag, Task, TaskWithRelations } from "@/types";
 import { hydrate, TASK_SELECT, type RawTask } from "@/services/task-rows";
 import { listArchivedSharedTasks, listSharedBoardTasks } from "@/services/sharing";
+import type { CalendarTask } from "@/features/calendar/workload";
 
 /**
  * Everything on a board: the viewer's own tasks in the project, plus tasks
@@ -240,4 +241,24 @@ export async function listProjectTaskStats(today: string): Promise<ProjectTaskSt
   const { data, error } = await supabase.rpc("project_task_stats", { p_today: today });
   if (error) throw error;
   return data ?? [];
+}
+
+const CALENDAR_SELECT =
+  "id, project_id, title, priority, start_date, due_date, completed_at, recurrence_type";
+
+/**
+ * The viewer's own unarchived tasks across all projects, with just the
+ * fields the calendar needs. Tasks shared with the viewer are left out:
+ * their dates belong to (and are moved by) their creator.
+ */
+export async function listCalendarTasks(userId: string): Promise<CalendarTask[]> {
+  return fetchAllPages((from, to) =>
+    supabase
+      .from("tasks")
+      .select(CALENDAR_SELECT)
+      .eq("user_id", userId)
+      .eq("is_archived", false)
+      .order("id", { ascending: true })
+      .range(from, to)
+  ) as Promise<CalendarTask[]>;
 }
