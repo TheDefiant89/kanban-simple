@@ -68,7 +68,13 @@ describe("column / project schemas", () => {
 });
 
 describe("task form schema", () => {
-  const base = { title: "T", columnId: "c", priority: "low", recurrenceType: "none" };
+  const base = {
+    title: "T",
+    columnId: "c",
+    priority: "low",
+    recurrenceType: "none",
+    recurrenceWeekday: "",
+  };
 
   it("accepts a minimal task and trims the title", () => {
     expect(taskFormSchema.parse({ ...base, title: "  T  " }).title).toBe("T");

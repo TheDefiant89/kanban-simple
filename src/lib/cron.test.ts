@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isValidCronExpression } from "@/lib/cron";
+import { isValidCronExpression, weekdayFromCron, weeklyCron } from "@/lib/cron";
 
 describe("isValidCronExpression", () => {
   it("accepts well-formed 5-field expressions", () => {
@@ -36,5 +36,25 @@ describe("isValidCronExpression", () => {
   it("tolerates surrounding and repeated whitespace", () => {
     expect(isValidCronExpression("  0 0 1 */3 *  ")).toBe(true);
     expect(isValidCronExpression("0   0  1 */3   *")).toBe(true);
+  });
+});
+
+describe("weeklyCron / weekdayFromCron", () => {
+  it("round-trips every weekday", () => {
+    for (let d = 0; d < 7; d++) {
+      expect(isValidCronExpression(weeklyCron(d))).toBe(true);
+      expect(weekdayFromCron(weeklyCron(d))).toBe(d);
+    }
+  });
+
+  it("treats 7 as Sunday", () => {
+    expect(weekdayFromCron("0 0 * * 7")).toBe(0);
+  });
+
+  it("returns null for no cron or a non-weekly pattern", () => {
+    expect(weekdayFromCron(null)).toBeNull();
+    expect(weekdayFromCron("")).toBeNull();
+    expect(weekdayFromCron("0 0 1 */3 *")).toBeNull();
+    expect(weekdayFromCron("0 0 * * 1,3")).toBeNull();
   });
 });

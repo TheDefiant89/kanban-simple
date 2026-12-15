@@ -17,6 +17,7 @@ const ResetPassword = lazy(() => import("@/pages/ResetPassword"));
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Board = lazy(() => import("@/pages/Board"));
 const Settings = lazy(() => import("@/pages/Settings"));
+const Calendar = lazy(() => import("@/pages/Calendar"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 const Help = lazy(() => import("@/pages/Help"));
 
@@ -73,6 +74,7 @@ export default function App() {
                   <Route element={<AppLayout />}>
                     <Route path="/dashboard" element={<Dashboard />} />
                     <Route path="/board/:slug" element={<Board />} />
+                    <Route path="/calendar" element={<Calendar />} />
                     <Route path="/settings" element={<Settings />} />
                   </Route>
                 </Route>

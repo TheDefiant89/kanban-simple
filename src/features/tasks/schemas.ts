@@ -19,6 +19,8 @@ export const taskFormSchema = z
     completedDate: z.string().optional().or(z.literal("")),
     recurrenceType: z.enum(["none", "daily", "weekly", "monthly", "custom"]),
     recurrenceCron: z.string().optional().or(z.literal("")),
+    /** Weekly only: "" = every 7 days, "0".."6" = that weekday (0 = Sunday). */
+    recurrenceWeekday: z.enum(["", "0", "1", "2", "3", "4", "5", "6"]),
   })
   .refine((data) => !data.startDate || !data.dueDate || data.startDate <= data.dueDate, {
     message: "Due date must be on or after the start date",
