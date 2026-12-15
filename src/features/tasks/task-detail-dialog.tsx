@@ -56,6 +56,7 @@ import { ShareTaskDialog } from "@/features/sharing/share-task-dialog";
 import { isSharedByMe, isSharedWithMe } from "@/features/sharing/shared-task";
 import { useSenderLabel } from "@/features/sharing/use-sharing";
 import { formatDate } from "@/lib/dates";
+import { WEEKDAY_NAMES, weekdayFromCron, weeklyCron } from "@/lib/cron";
 import {
   PRIORITIES,
   PRIORITY_LABELS,
@@ -87,6 +88,15 @@ const RECURRENCE_LABELS: Record<string, string> = {
   monthly: "Monthly",
   custom: "Custom (cron)",
 };
+
+/** The recurrence_cron to save for the form's recurrence settings. */
+function recurrenceCronFor(values: TaskFormInput): string | null {
+  if (values.recurrenceType === "custom") return values.recurrenceCron || null;
+  if (values.recurrenceType === "weekly" && values.recurrenceWeekday !== "") {
+    return weeklyCron(Number(values.recurrenceWeekday));
+  }
+  return null;
+}
 
 function toDateInputValue(value: string | null): string {
   if (!value) return "";
@@ -143,6 +153,7 @@ export function TaskDetailDialog({
       completedDate: "",
       recurrenceType: "none",
       recurrenceCron: "",
+      recurrenceWeekday: "",
     },
   });
 
@@ -171,7 +182,15 @@ export function TaskDetailDialog({
         // (below) instead of drifting a day via the raw UTC string.
         completedDate: formatDate(task.completed_at, "yyyy-MM-dd"),
         recurrenceType: task.recurrence_type,
-        recurrenceCron: task.recurrence_cron ?? "",
+        // A weekly task's day is stored as a cron; only a custom task
+        // shows the raw expression.
+        recurrenceCron: task.recurrence_type === "custom" ? (task.recurrence_cron ?? "") : "",
+        recurrenceWeekday:
+          task.recurrence_type === "weekly"
+            ? (String(
+                weekdayFromCron(task.recurrence_cron) ?? ""
+              ) as TaskFormInput["recurrenceWeekday"])
+            : "",
       });
       setSelectedTagIds(task.tags.map((t) => t.id));
       setSubtasks(task.subtasks);
@@ -186,6 +205,7 @@ export function TaskDetailDialog({
         completedDate: "",
         recurrenceType: "none",
         recurrenceCron: "",
+        recurrenceWeekday: "",
       });
       setSelectedTagIds([]);
       setSubtasks([]);
@@ -280,8 +300,7 @@ export function TaskDetailDialog({
             due_date: values.dueDate || null,
             completed_at: completedAt,
             recurrence_type: values.recurrenceType,
-            recurrence_cron:
-              values.recurrenceType === "custom" ? values.recurrenceCron || null : null,
+            recurrence_cron: recurrenceCronFor(values),
           },
         });
       } else {
@@ -299,7 +318,7 @@ export function TaskDetailDialog({
           startDate: values.startDate || null,
           dueDate: values.dueDate || null,
           recurrenceType: values.recurrenceType,
-          recurrenceCron: values.recurrenceType === "custom" ? values.recurrenceCron || null : null,
+          recurrenceCron: recurrenceCronFor(values),
           tagIds: selectedTagIds,
           subtasks: subtasks.map((subtask) => subtask.title),
         });
@@ -425,6 +444,37 @@ export function TaskDetailDialog({
                 </Select>
               </div>
             </div>
+
+            {recurrenceType === "weekly" && (
+              <div className="flex flex-col gap-1.5">
+                <Label>Repeat on</Label>
+                <Select
+                  disabled={sharedWithMe || sharedByMe}
+                  value={watch("recurrenceWeekday") || "any"}
+                  onValueChange={(v) =>
+                    setValue(
+                      "recurrenceWeekday",
+                      (v === "any" ? "" : v) as TaskFormInput["recurrenceWeekday"]
+                    )
+                  }
+                >
+                  <SelectTrigger aria-label="Repeat on">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="any">Every 7 days</SelectItem>
+                    {WEEKDAY_NAMES.map((name, i) => (
+                      <SelectItem key={name} value={String(i)}>
+                        Every {name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  When completed, the next occurrence is due on the chosen day.
+                </p>
+              </div>
+            )}
 
             {recurrenceType === "custom" && (
               <div className="flex flex-col gap-1.5">

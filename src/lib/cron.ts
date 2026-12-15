@@ -65,3 +65,34 @@ export function isValidCronExpression(expr: string): boolean {
   if (fields.length !== 5) return false;
   return fields.every((field, i) => isValidField(field, FIELD_RANGES[i][0], FIELD_RANGES[i][1]));
 }
+
+/** Weekday names indexed by cron day-of-week (0 = Sunday). */
+export const WEEKDAY_NAMES = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+] as const;
+
+/**
+ * The cron stored on a weekly task that repeats on a specific weekday
+ * (0 = Sunday .. 6 = Saturday). The recurrence trigger schedules the next
+ * occurrence on the next matching day.
+ */
+export function weeklyCron(weekday: number): string {
+  return `0 0 * * ${weekday}`;
+}
+
+/**
+ * The weekday (0 = Sunday .. 6 = Saturday) a weekly task's cron repeats on,
+ * or null when it has none (plain "every 7 days") or isn't a single-day
+ * weekly pattern.
+ */
+export function weekdayFromCron(cron: string | null | undefined): number | null {
+  const match = cron?.trim().match(/^0\s+0\s+\*\s+\*\s+([0-7])$/);
+  if (!match) return null;
+  return Number(match[1]) % 7;
+}
